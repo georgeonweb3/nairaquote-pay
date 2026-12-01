@@ -10,7 +10,7 @@ A client pays 10 USDT. NairaQuote Pay converts it to cNGN on Textile FX and pays
 
 **Proof, in one line:** 60/60 tests pass, the guard is exercised against the live Textile RFQ preview, and every number in this README comes from a recorded run in `docs/`. Deterministic code owns the safety decision: `takeDecision` in `src/engine/taker.ts` refuses; the orchestration only proposes.
 
-Current state, honestly: the code is built, tested, and demoed against live prices, but **no live payout has happened yet**. The agent wallet is unfunded and the payee's own wallet is unconfirmed, so the agent refuses to run live. The first tagged conversion and payout land in the ledger the moment funding clears (gas measured: about 0.046 CELO, roughly $0.003, and the event faucets cover it). No numbers here are mocked.
+Current state: the code is built, tested, and demoed against live prices, but **no live payout has happened yet**. The agent wallet is unfunded and the payee's own wallet is unconfirmed, so the agent refuses to run live. The first tagged conversion and payout land in the ledger the moment funding clears (gas measured: about 0.046 CELO, roughly $0.003, and the event faucets cover it). No numbers here are mocked.
 
 ## How a payout works
 
