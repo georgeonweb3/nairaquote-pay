@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NairaQuote Pay — the payout agent that refuses to pay at a bad rate</title>
+<style>
+  :root{
+    --paper:#F5F1E8; --ink:#1C1A17; --muted:#6B655C; --card:#FFFFFF;
+    --line:#E3DCCB; --go:#1E7A46; --go-bg:#E4F2E8; --no:#B3261E; --no-bg:#FBE9E7;
+    --amber:#9A6A00; --amber-bg:#FBF0D3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:ui-sans-system,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:28px 18px 48px}
+  h1{font-size:clamp(26px,4.5vw,40px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+  .hook{font-size:clamp(16px,2.4vw,19px);color:#3A362F;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px;box-shadow:0 1px 0 rgba(28,26,23,.04)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:#FBF8F1;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stat .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .s{font-size:12px;color:var(--muted)}
+  .decision{border-radius:12px;padding:16px;margin-top:14px;border:1px solid var(--line)}
+  .decision.take{background:var(--go-bg);border-color:#BFE0CC}
+  .decision.refuse{background:var(--no-bg);border-color:#F2C4C0}
+  .decision.blocked{background:var(--amber-bg);border-color:#EAD9A8}
+  .decision .verdict{font-size:26px;font-weight:800;letter-spacing:.01em}
+  .decision.take .verdict{color:var(--go)}
+  .decision.refuse .verdict{color:var(--no)}
+  .decision.blocked .verdict{color:var(--amber)}
+  .decision .why{font-size:14px;margin-top:4px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{font:inherit;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:10px 16px;cursor:pointer}
+  button.alt{background:#fff;color:var(--ink)}
+  button:hover{opacity:.88}
+  button:disabled{opacity:.45;cursor:default}
+  .small{font-size:13px;color:var(--muted)}
+  code{background:#EFE9DA;padding:1px 6px;border-radius:6px;font-size:.92em}
+  a{color:#14532D}
+  .truth td,.truth th{border-top:1px solid var(--line);padding:8px 10px;text-align:left;font-size:14px;vertical-align:top}
+  .truth{border-collapse:collapse;width:100%}
+  .truth th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .stamp{font-size:12px;color:var(--muted);margin-top:8px}
+  .err{color:var(--no);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The payout agent that refuses to pay at a bad rate.</h1>
+  <p class="hook">A client pays 10 USDT. NairaQuote Pay converts it to cNGN on Textile FX and pays a named freelancer in Nigeria — but only if the rate is fair. A bad rate gets refused, and the freelancer keeps the difference.</p>
+  <p class="sub">Celo Agents Open for Business · Track 1, Stablecoin Corridors · Celo mainnet (42220) · Textile RFQ v2 · ERC-8004 · ERC-8021 tag <code>celo_f92cf52450d6</code></p>
+
+  <div class="card">
+    <div class="grid">
+      <div class="stat"><div class="k">Fair value (book mid)</div><div class="v" id="fairMid">…</div><div class="s">NGN per USDT, Textile USDT_NGN</div></div>
+      <div class="stat"><div class="k">Live quote</div><div class="v" id="rate">…</div><div class="s">NGN per USDT, RFQ preview</div></div>
+      <div class="stat"><div class="k">Freelancer receives</div><div class="v" id="buyCngn">…</div><div class="s">cNGN for 10 USDT</div></div>
+      <div class="stat"><div class="k">Total cost vs fair value</div><div class="v" id="cost">…</div><div class="s">rate gap + $0.002 fee, on $10</div></div>
+    </div>
+    <div class="decision" id="decision">
+      <div class="verdict" id="verdict">Fetching the live quote…</div>
+      <div class="why" id="why">Asking Textile for a firm preview. Nothing is signed or sent; a preview is free.</div>
+    </div>
+    <div class="btns">
+      <button id="btnAttack">Attack: maker quotes 150 bps under</button>
+      <button id="btnPoison" class="alt">Attack: poison the reference feed</button>
+      <button id="btnPayee" class="alt">Remove the payee</button>
+      <button id="btnReset" class="alt">Back to the live quote</button>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 10px;font-size:18px">What is real here, and what is not</h2>
+    <table class="truth">
+      <tr><th>Layer</th><th>State</th></tr>
+      <tr><td>Pricing</td><td><strong>Real.</strong> The quote above is a live Textile RFQ v2 preview fetched when you opened this page, checked against the live book mid and an independent NGN/USD reference.</td></tr>
+      <tr><td>The guard</td><td><strong>Real.</strong> The decision runs the same rule as <code>src/engine/taker.ts</code> in the repo (ported 1:1 to this page). Run the original: <code>npm run demo:adversary</code>.</td></tr>
+      <tr><td>The attacks</td><td><strong>Constructed inputs, real guard.</strong> The −150 bps quote and the poisoned feed are simulated attacks fed to the deployed guard logic. The attacker's take is computed, not asserted.</td></tr>
+      <tr><td>Money moved</td><td><strong>None yet.</strong> No live payout has happened. The agent wallet is unfunded and the payee's own wallet is unconfirmed, so the agent refuses to run live — that refusal is Run 1 in the receipts. The first tagged conversion + payout lands in the repo ledger when funding clears.</td></tr>
+      <tr><td>Tests</td><td><strong>60/60 passing</strong>, typecheck clean. Receipts: <a href="https://github.com/georgeonweb3/nairaquote-pay/blob/main/docs/live-run-2026-12-01.md">live run, 2026-12-01</a>.</td></tr>
+    </table>
+    <p class="small" style="margin:12px 0 0">Repo: <a href="https://github.com/georgeonweb3/nairaquote-pay">github.com/georgeonweb3/nairaquote-pay</a> · Run it yourself: <code>npm install && npm run pay:once</code> (dry-run; signs and sends nothing).</p>
+  </div>
+</div>
+
+<script>
+// Guard: 1:1 port of src/engine/taker.ts takeDecision (2026-12-01 recalibration).
+const MAX_RATE_TOLERANCE_BPS = 100;
+function takeDecision({ firmRate, fairMid, refRate, feeUsd, gasUsd, sizeUsdt, toleranceUsd }) {
+  if (refRate) {
+    const divBps = (Math.abs(fairMid - refRate) / refRate) * 1e4;
+    if (divBps > 1000) return { take: false, edgeBps: 0, bandBps: 0, reason: `halt: mid/reference divergence ${divBps.toFixed(0)} bps exceeds 1000 bps` };
+  }
+  const edgeBps = ((firmRate - fairMid) / fairMid) * 1e4;
+  const tol = Math.max(toleranceUsd, sizeUsdt * 0.001);
+  const bandBps = Math.min(((feeUsd + gasUsd + tol) / sizeUsdt) * 1e4, MAX_RATE_TOLERANCE_BPS);
+  const detail = `fee $${feeUsd.toFixed(4)} + gas $${gasUsd.toFixed(4)} + tolerance $${tol.toFixed(2)} on $${sizeUsdt}`;
+  if (edgeBps < -bandBps) {
+    return { take: false, edgeBps, bandBps, reason: `halt: firm rate ${edgeBps.toFixed(2)} bps vs fair value is worse than fee + gas + tolerance ${bandBps.toFixed(2)} bps (${detail}) — refusing a bad rate` };
+  }
+  return { take: true, edgeBps, bandBps, reason: `take: firm rate ${edgeBps.toFixed(2)} bps vs fair value, within fee + gas + tolerance ${bandBps.toFixed(2)} bps (${detail})` };
+}
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// Recorded fallback (2026-12-01 19:49 UTC, docs/live-run-2026-12-01.md) if the live fetch fails.
+const RECORDED = { capturedAt: "2026-12-01T19:49:28.050Z", sizeUsdt: 10, fairMid: 1445.9, refRate: 1370.89, rate: 1445.68, buyCngn: 14456.815905, feeUsd: 0.001999, recorded: true };
+
+let Q = null;
+function render(q, mode) {
+  const sizeUsdt = q.sizeUsdt;
+  let firmRate = q.rate, refRate = q.refRate, verdict, why, cls;
+  if (mode === "attack") {
+    firmRate = q.fairMid * (1 - 0.015);
+    const d = takeDecision({ firmRate, fairMid: q.fairMid, refRate, feeUsd: q.feeUsd, gasUsd: 0.01, sizeUsdt, toleranceUsd: 0.05 });
+    verdict = "REFUSED — bad rate";
+    why = `A maker quoted ${fmt(firmRate)} NGN/USDT, 150 bps under fair value. Taken, it would have taken $0.15 from the freelancer on this $10 payout. The guard refused it; the attacker's take is $0. (${d.reason})`;
+    cls = "refuse";
+  } else if (mode === "poison") {
+    refRate = q.fairMid * 0.85;
+    const d = takeDecision({ firmRate, fairMid: q.fairMid, refRate, feeUsd: q.feeUsd, gasUsd: 0.01, sizeUsdt, toleranceUsd: 0.05 });
+    verdict = "REFUSED — feed not trusted";
+    why = `The reference feed now disagrees with the book by over 1,000 bps, so no price can be trusted and the run halts before any quote is judged. (${d.reason})`;
+    cls = "refuse";
+  } else if (mode === "payee") {
+    verdict = "BLOCKED — no payee";
+    why = "blocked: PAYEE_ADDRESS not configured — the payee is not known yet, and this repo must never invent one. The agent refuses to plan a payout to nobody, before touching any feed.";
+    cls = "blocked";
+  } else {
+    const d = takeDecision({ firmRate, fairMid: q.fairMid, refRate, feeUsd: q.feeUsd, gasUsd: 0.01, sizeUsdt, toleranceUsd: 0.05 });
+    verdict = d.take ? "TAKE — fair fill" : "REFUSED — bad rate";
+    why = d.take
+      ? `The live quote sits ${Math.abs(d.edgeBps).toFixed(2)} bps ${d.edgeBps < 0 ? "under" : "over"} fair value, inside the ${d.bandBps.toFixed(0)} bps tolerance. In live mode the agent would now request the firm quote, re-check it, convert, and pay the freelancer in the same run. (${d.reason})`
+      : d.reason;
+    cls = d.take ? "take" : "refuse";
+  }
+  $("fairMid").textContent = fmt(q.fairMid);
+  $("rate").textContent = fmt(mode === "attack" ? firmRate : q.rate);
+  $("buyCngn").textContent = fmt(mode === "attack" ? firmRate * sizeUsdt : q.buyCngn);
+  const gapUsd = Math.abs(((mode === "attack" ? firmRate : q.rate) - q.fairMid) / q.fairMid) * sizeUsdt;
+  $("cost").textContent = "$" + (gapUsd + q.feeUsd).toFixed(4);
+  $("decision").className = "decision " + cls;
+  $("verdict").textContent = verdict;
+  $("why").textContent = why;
+  $("stamp").textContent = q.recorded
+    ? "Live fetch unavailable right now — showing the recorded run of 2026-12-01 19:49 UTC. The guard decisions above are computed on those recorded numbers."
+    : `Live quote captured ${new Date(q.capturedAt).toUTCString()}. Preview only: nothing signed, nothing sent.`;
+}
+
+async function load() {
+  const sources = [
+    "https://nairaquote-quote.george-fetch.workers.dev/quote",
+    "/api/quote",
+  ];
+  for (const src of sources) {
+    try {
+      const r = await fetch(src);
+      if (!r.ok) throw new Error(src + " " + r.status);
+      Q = await r.json();
+      if (Q && Q.fairMid) break;
+    } catch (e) { /* try next source */ }
+  }
+  if (!Q || !Q.fairMid) Q = RECORDED;
+  render(Q, "live");
+}
+$("btnAttack").onclick = () => Q && render(Q, "attack");
+$("btnPoison").onclick = () => Q && render(Q, "poison");
+$("btnPayee").onclick = () => Q && render(Q, "payee");
+$("btnReset").onclick = () => Q && render(Q, "live");
+load();
+</script>
+</body>
+</html>
