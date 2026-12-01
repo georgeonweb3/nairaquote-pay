@@ -1,3 +1,5 @@
+import { PARAMS } from "../config.js";
+
 /**
  * Independent NGN/USD reference. Official-style rates can sit well below the
  * onchain/parallel market, so the engine treats this as a sanity check and a
@@ -5,7 +7,7 @@
  */
 export async function referenceNgnPerUsd(): Promise<{ rate: number; source: string }> {
   const r = await fetch("https://open.er-api.com/v6/latest/USD", {
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(PARAMS.feedTimeoutMs),
   });
   if (!r.ok) throw new Error(`reference feed ${r.status}`);
   const d = (await r.json()) as { rates: Record<string, number> };

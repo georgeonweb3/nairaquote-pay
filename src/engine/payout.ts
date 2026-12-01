@@ -68,7 +68,7 @@ export interface PayoutResult {
 export interface PayoutDeps {
   rfq?: RfqClient;
   ledgerPath?: string;
-  /** Conservative USD estimate for the two on-chain txs (swap + payout). Celo gas is pennies; $0.05 is a 10x+ cushion and is logged as an assumption. */
+  /** USD estimate for the two on-chain txs (swap + payout). Measured 2026-12-01: 22,705 + 204,103 gas at 202.5 gwei ≈ 0.046 CELO ≈ $0.003; $0.01 keeps a ~3x cushion and is logged as an assumption. */
   gasUsdEstimate?: number;
 }
 
@@ -144,7 +144,7 @@ export async function runPayout(
   deps: PayoutDeps = {},
 ): Promise<PayoutResult> {
   const rfq = deps.rfq ?? new RfqClient();
-  const gasUsd = deps.gasUsdEstimate ?? 0.05;
+  const gasUsd = deps.gasUsdEstimate ?? 0.01;
 
   if (plan.blockedReason) {
     return { outcome: "blocked", reason: plan.blockedReason, plan };
@@ -159,7 +159,7 @@ export async function runPayout(
       feeUsd,
       gasUsd,
       sizeUsdt: plan.sizeUsdt,
-      minEdgeUsd: PARAMS.minEdgeUsd,
+      toleranceUsd: PARAMS.toleranceUsd,
       refDivergenceHaltBps: PARAMS.refDivergenceHaltBps,
       maxTradeUsd: PARAMS.maxTradeUsd,
       // Dry-run has no firm quote yet, so the expiry check is skipped here
@@ -209,7 +209,7 @@ export async function runPayout(
     feeUsd,
     gasUsd,
     sizeUsdt: plan.sizeUsdt,
-    minEdgeUsd: PARAMS.minEdgeUsd,
+    toleranceUsd: PARAMS.toleranceUsd,
     refDivergenceHaltBps: PARAMS.refDivergenceHaltBps,
     maxTradeUsd: PARAMS.maxTradeUsd,
     expiresAt: quote.expiresAt,

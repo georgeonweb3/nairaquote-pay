@@ -1,4 +1,4 @@
-import { TEXTILE_API } from "../config.js";
+import { PARAMS, TEXTILE_API } from "../config.js";
 
 export interface Ticker {
   ticker_id: string;
@@ -12,7 +12,7 @@ export interface Ticker {
 export async function textileTicker(id = "USDT_NGN"): Promise<Ticker> {
   // Bounded wait: a stalled feed must fail the tick, not hang the loop
   // (observed live: an unbounded fetch stalled quote:once for over a minute).
-  const r = await fetch(`${TEXTILE_API}/tickers`, { signal: AbortSignal.timeout(10_000) });
+  const r = await fetch(`${TEXTILE_API}/tickers`, { signal: AbortSignal.timeout(PARAMS.feedTimeoutMs) });
   if (!r.ok) throw new Error(`textile tickers ${r.status}`);
   const rows = (await r.json()) as Array<Record<string, string>>;
   const t = rows.find((x) => x.ticker_id === id);

@@ -79,9 +79,14 @@ export const PARAMS = {
   refDivergenceHaltBps: num("REF_DIVERGENCE_HALT_BPS", 1000),
   // Payout-specific.
   payoutSizeUsdt: num("PAYOUT_SIZE_USDT", 10), // demo payout size, USDT
-  minEdgeUsd: num("MIN_EDGE_USD", 0.05), // firm price must beat fair value by more than fee + gas + this
+  // Max leakage vs fair value tolerated on top of fee + gas, USD (floor;
+  // the guard scales it to 10 bps of size when larger, capped at 1%).
+  // MAX_LEAK_USD is the current name; MIN_EDGE_USD (pre-2026-12-01 rule)
+  // still reads as a fallback.
+  toleranceUsd: num("MAX_LEAK_USD", num("MIN_EDGE_USD", 0.05)),
   maxTradeUsd: num("MAX_TRADE_USD", 500), // hard cap per payout conversion
   rfqTimeoutMs: num("RFQ_TIMEOUT_MS", 75_000), // Textile docs: 75s, not less
+  feedTimeoutMs: num("FEED_TIMEOUT_MS", 10_000), // per-fetch cap for feeds/preview; raise on slow links, the tick still halts safely
   maxOutstandingRfqs: num("MAX_OUTSTANDING_RFQS", 4),
   expirySafetyMs: num("EXPIRY_SAFETY_MS", 5_000), // refuse to broadcast inside this window of expiresAt
 };

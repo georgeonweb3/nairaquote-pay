@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import { TEXTILE_V2 } from "../config.js";
+import { PARAMS, TEXTILE_V2 } from "../config.js";
 import type { TakerProof } from "./proof.js";
 
 /**
@@ -159,7 +159,7 @@ export class RfqClient {
         buyToken: args.buyToken,
         sellAmount: args.sellAmount.toString(),
       }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(PARAMS.feedTimeoutMs),
     });
     if (!r.ok) throw new Error(`rfq preview ${r.status}`);
     const body = (await r.json()) as { data?: Record<string, unknown> };
@@ -266,7 +266,7 @@ export class RfqClient {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Rfq-Claim": claimToken },
       body: JSON.stringify({ txHash }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(PARAMS.feedTimeoutMs),
     });
     if (!r.ok) throw new Error(`rfq submit ${r.status}`);
     const body = (await r.json()) as { data?: RfqStatus };
@@ -280,7 +280,7 @@ export class RfqClient {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Rfq-Claim": claimToken },
       body: JSON.stringify({}),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(PARAMS.feedTimeoutMs),
     });
     if (!r.ok) throw new Error(`rfq cancel ${r.status}`);
     const body = (await r.json()) as { data?: { rfqId: string; status: string } };
@@ -292,7 +292,7 @@ export class RfqClient {
   async status(rfqId: string, claimToken: string): Promise<RfqStatus> {
     const r = await this.doFetch(`${this.base}/rfq/${rfqId}`, {
       headers: { "X-Rfq-Claim": claimToken },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(PARAMS.feedTimeoutMs),
     });
     if (!r.ok) throw new Error(`rfq status ${r.status}`);
     const body = (await r.json()) as { data?: RfqStatus };
