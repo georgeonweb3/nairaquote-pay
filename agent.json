@@ -1,9 +1,14 @@
 {
   "active": true,
-  "description": "Freelancer payout agent for the USDT to cNGN corridor on Textile FX, built for Celo mainnet (chain 42220). Built for the Celo Agents Open for Business hackathon (Track 1, Stablecoin Corridors). A client pays USDT; the agent takes a firm Textile RFQ v2 quote as a taker, converts to cNGN, and pays a named freelancer in cNGN in one tagged onchain flow. Every transaction carries the Loops attribution tag. The guard converts only if the firm rate is no worse than fair value by more than fee + gas + tolerance (hard-capped at 1% under fair value); a bad rate halts the run and the freelancer keeps the difference. Live demo: https://georgeonweb3.github.io/nairaquote-pay/. Currently runs in dry-run mode against live Textile previews (60/60 tests); the first live payout waits on the payee wallet being confirmed and the agent wallet being funded.",
+  "description": "Freelancer payout agent for the USDT to cNGN corridor on Textile FX, built for Celo mainnet (chain 42220). Built for the Celo Agents Open for Business hackathon (Track 1, Stablecoin Corridors). A client pays USDT; the agent takes a firm Textile RFQ v2 quote as a taker, converts to cNGN, and pays a named freelancer in cNGN in one tagged onchain flow. Every transaction carries the Loops attribution tag. The guard converts only if the firm rate is no worse than fair value by more than fee + gas + tolerance (hard-capped at 1% under fair value); a bad rate halts the run and the freelancer keeps the difference. Live demo: https://georgeonweb3.github.io/nairaquote-pay/. Registered on the Celo ERC-8004 Identity Registry as agentId 10207 (tx 0xa32e4b86bd952d6811f7ad7b0820dfd4a0ea30da2645a950a7cba6da4949fef0). Currently runs in dry-run mode against live Textile previews (60/60 tests); the first live payout waits on a ~0.9 USD₮ top-up to the agent wallet (the event faucet's single 0.10 USD₮ claim sits under the payout's $1 RFQ floor). The payee's own MiniPay wallet is confirmed.",
   "image": "",
   "name": "NairaQuote Pay",
-  "registrations": [],
+  "registrations": [
+    {
+      "agentId": 10207,
+      "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ],
   "services": [
     {
       "name": "web",

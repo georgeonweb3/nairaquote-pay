@@ -38,12 +38,13 @@ waits on a ~0.9 USD₮ top-up to the agent wallet. CELO is sufficient:
 
 ## Status at capture
 
-- Agent wallet: 0.25 CELO + 0.10 USD₮ (per the backend's success
-  responses; an independent balance read was blocked by a build-machine
-  egress outage at capture time and will be re-verified on the next run).
-- ERC-8004 registration: script ready and dry-verified
-  (`npm run register:agent`, 204,103 gas ≈ 0.04133 CELO); execution
-  queued behind the same egress outage.
+- Agent wallet: 0.25 CELO + 0.10 USD₮ at capture (backend success
+  responses). Re-verified on-chain 2026-12-02 ~07:37 UTC before
+  registration: 0.25 CELO, 0.10 USD₮, nonce 0.
+- ERC-8004 registration: **done** 2026-12-02 ~07:39 UTC, agentId
+  10207, tx `0xa32e4b86b…49fef0`, fee 0.040770945 CELO. Receipt:
+  [registration-2026-12-02.md](registration-2026-12-02.md). Wallet
+  after: 0.209229055 CELO + 0.10 USD₮.
 - Live payout: **not run.** Payee confirmed (Collins Agbe, MiniPay
   `0xa867CeA7D630bf8F552dBb412B73434258854789`); blocked only on the
   USD₮ top-up above.
