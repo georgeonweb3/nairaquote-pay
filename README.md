@@ -10,7 +10,7 @@ A client pays 10 USDT. NairaQuote Pay converts it to cNGN on Textile FX and pays
 
 **Proof, in one line:** 60/60 tests pass, the guard is exercised against the live Textile RFQ preview, and every number in this README comes from a recorded run in `docs/`. Deterministic code owns the safety decision: `takeDecision` in `src/engine/taker.ts` refuses; the orchestration only proposes.
 
-Current state: the code is built, tested, and demoed against live prices, but **no live payout has happened yet**. The agent wallet is unfunded and the payee's own wallet is unconfirmed, so the agent refuses to run live. The first tagged conversion and payout land in the ledger the moment funding clears (gas measured: about 0.046 CELO, roughly $0.003, and the event faucets cover it). No numbers here are mocked.
+Current state: the code is built, tested, and demoed against live prices. On 2026-12-02 the event faucets were claimed into the agent wallet (0.25 CELO + 0.10 USD₮; receipts in [docs/faucet-claims-2026-12-02.md](docs/faucet-claims-2026-12-02.md)) and the payee's own MiniPay wallet is confirmed. **No live payout has happened yet**: the USD₮ faucet pays one 0.10 claim per wallet (repeat claims revert `AlreadyClaimed()`), which cannot clear the payout's $1 RFQ floor, so the first conversion waits on a ~0.9 USD₮ top-up. CELO for registration + the tagged transaction is covered. No numbers here are mocked.
 
 ## How a payout works
 
@@ -47,7 +47,7 @@ The engine (`src/engine/quote.ts`, `src/engine/taker.ts`) is pure functions, uni
 | Money moved | None. Agent wallet holds 0 USDT, 0 CELO, 0 cNGN. The $10 payout waits on funding and the payee's own wallet. | [Celoscan](https://celoscan.io/address/0x77fBd73F31ab04334e7BF7a9027e08fc81686cE2) |
 | Demo page | Real live quotes via a proxy Worker (`demo/worker.js`); falls back to the recorded 2026-12-01 run, labelled as recorded, if the fetch fails. | https://georgeonweb3.github.io/nairaquote-pay/ |
 
-**The honest weakness:** this entry has zero onchain activity so far, and Stablecoin Corridors scores traction with tagged activity. The fix is one funded run: the event's CELO and USD₮ faucets (codes PM2M4C and QXO4ND) cover the gas and a first conversion, the registration and payout scripts are written and tested, and the guard now accepts fair fills. What remains is the payee's own wallet address and George's go. A second weakness: fair value leans on the Textile book mid, and that book is routinely crossed by a few bps. Mitigations in code: crossed books beyond 25 bps are rejected as malformed, the 1,000 bps reference-divergence halt catches a lying feed, and the firm quote is re-checked before broadcast.
+**The honest weakness:** onchain activity so far is the two faucet claims (2026-12-02); the tagged conversion and payout Stablecoin Corridors scores have not run yet. The remaining gap is small and specific: the USD₮ faucet allows one 0.10 claim per wallet, under the $1 RFQ floor, so the first conversion needs a ~0.9 USD₮ top-up to the agent wallet. Everything else is in place: payee wallet confirmed, CELO for gas claimed, registration and payout scripts written and tested, guard accepts fair fills. A second weakness: fair value leans on the Textile book mid, and that book is routinely crossed by a few bps. Mitigations in code: crossed books beyond 25 bps are rejected as malformed, the 1,000 bps reference-divergence halt catches a lying feed, and the firm quote is re-checked before broadcast.
 
 ## Onchain
 
